@@ -1,0 +1,72 @@
+{
+  "name": "prod-seatbelt",
+  "version": "0.1.0",
+  "description": "Safe-change workflow for AI coding agents on live servers: map, backup, approve, verify, rollback.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Anil Nhayade",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anilnhayade/prod-seatbelt.git"
+  },
+  "homepage": "https://github.com/anilnhayade/prod-seatbelt#readme",
+  "bugs": {
+    "url": "https://github.com/anilnhayade/prod-seatbelt/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "cursor",
+    "production",
+    "safety",
+    "hooks",
+    "backup",
+    "rollback"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "prod-seatbelt": "./bin/prod-seatbelt.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "hooks",
+    "skills",
+    "scripts",
+    ".claude-plugin",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/bundle.mjs",
+    "prepare": "tsc -p tsconfig.json && node scripts/bundle.mjs",
+    "lint": "tsc -p tsconfig.json --noEmit && eslint src tests",
+    "test": "tsx --test tests/*.test.ts tests/**/*.test.ts",
+    "test:coverage": "tsx --test --experimental-test-coverage tests/*.test.ts tests/**/*.test.ts",
+    "demo": "tsx src/cli/main.ts demo"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.19.1",
+    "eslint": "^9.39.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.1",
+    "yaml": "^2.8.2",
+    "esbuild": "^0.27.2"
+  },
+  "dependencies": {
+    "yaml": "^2.8.2"
+  }
+}
