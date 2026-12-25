@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    name: lint + test (${{ matrix.os }})
+    name: lint + test (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
