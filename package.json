@@ -32,7 +32,7 @@
     "node": ">=20"
   },
   "bin": {
-    "prod-seatbelt": "./bin/prod-seatbelt.js"
+    "prod-seatbelt": "bin/prod-seatbelt.js"
   },
   "exports": {
     ".": {

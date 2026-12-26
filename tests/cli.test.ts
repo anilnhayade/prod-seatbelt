@@ -28,6 +28,11 @@ describe("cli", () => {
     assert.equal(code, 0);
   });
 
+  it("prints the package version", async () => {
+    const code = await main(["--version"]);
+    assert.equal(code, 0);
+  });
+
   it("demo completes", () => {
     assert.equal(runDemo(), 0);
   });

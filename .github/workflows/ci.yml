@@ -23,9 +23,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      - name: Pack and run CLI from the tarball
+      - name: Check packed CLI with npm 11.15.0
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22
         run: |
-          npm pack
-          npx --yes --package "$PWD"/prod-seatbelt-0.1.0.tgz prod-seatbelt --help
-          npx --yes --package "$PWD"/prod-seatbelt-0.1.0.tgz prod-seatbelt demo
+          sh scripts/check-pack.sh
+          VERSION="$(node -p "require('./package.json').version")"
+          TARBALL="prod-seatbelt-${VERSION}.tgz"
+          test "$(npx --yes --package "$PWD/$TARBALL" prod-seatbelt --version)" = "$VERSION"
+          npx --yes --package "$PWD/$TARBALL" prod-seatbelt --help
+          npx --yes --package "$PWD/$TARBALL" prod-seatbelt demo

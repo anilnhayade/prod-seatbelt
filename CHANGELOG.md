@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fix npm publish/stage rewriting `bin` because the path used a leading `./`
+- CLI `--version`
+- CI pack check fails if the tarball lacks the bin or npm warns about auto-correcting `package.json`
+
 Launch prep. Still not published to npm.
 
 - Release workflow stages with `npm stage publish` instead of publishing live

@@ -7362,7 +7362,9 @@ var require_dist = __commonJS({
 });
 
 // src/cli/main.ts
-import { resolve as resolve5 } from "node:path";
+import { readFileSync as readFileSync6 } from "node:fs";
+import { dirname as dirname5, resolve as resolve5 } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // src/audit.ts
 import { appendFileSync, existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
@@ -9993,6 +9995,21 @@ function runInit(options) {
 }
 
 // src/cli/main.ts
+function packageVersion() {
+  const here = dirname5(fileURLToPath(import.meta.url));
+  const candidates = [
+    resolve5(here, "../../package.json"),
+    resolve5(here, "../../../package.json")
+  ];
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(readFileSync6(candidate, "utf8"));
+      if (parsed.version) return parsed.version;
+    } catch {
+    }
+  }
+  return "0.0.0";
+}
 function printHelp() {
   process.stdout.write(`prod-seatbelt \u2014 safe-change workflow for AI coding agents on live servers
 
@@ -10010,6 +10027,7 @@ Usage:
   prod-seatbelt log [--limit 50]
   prod-seatbelt demo [--pace]
   prod-seatbelt detect
+  prod-seatbelt --version
 
 `);
 }
@@ -10039,6 +10057,12 @@ async function main(argv) {
       case "--help":
       case "help":
         printHelp();
+        return 0;
+      case "-v":
+      case "--version":
+      case "version":
+        process.stdout.write(`${packageVersion()}
+`);
         return 0;
       case "init": {
         const result = runInit({
