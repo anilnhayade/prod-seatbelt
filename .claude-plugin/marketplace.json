@@ -1,0 +1,14 @@
+{
+  "name": "prod-seatbelt",
+  "description": "Safe-change workflow for AI coding agents working on live servers",
+  "owner": {
+    "name": "Anil Nhayade"
+  },
+  "plugins": [
+    {
+      "name": "prod-seatbelt",
+      "source": "./",
+      "description": "Map, backup, approve, verify, and rollback before an agent changes production."
+    }
+  ]
+}

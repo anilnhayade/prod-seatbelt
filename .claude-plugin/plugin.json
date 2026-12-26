@@ -1,0 +1,13 @@
+{
+  "name": "prod-seatbelt",
+  "displayName": "prod-seatbelt",
+  "version": "0.1.0",
+  "description": "Safe-change workflow for live servers: map, backup, approve, verify, rollback.",
+  "author": {
+    "name": "Anil Nhayade"
+  },
+  "homepage": "https://github.com/anilnhayade/prod-seatbelt",
+  "repository": "https://github.com/anilnhayade/prod-seatbelt",
+  "license": "MIT",
+  "keywords": ["production", "safety", "hooks", "backup", "rollback"]
+}
