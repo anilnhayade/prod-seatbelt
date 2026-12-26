@@ -4,6 +4,9 @@
 
 Launch prep. Still not published to npm.
 
+- Release workflow stages with `npm stage publish` instead of publishing live
+- `RELEASING.md` describes tag → stage → owner 2FA approval, and the later OIDC migration
+
 - Terminal demo GIF and VHS tape for the README
 - npm metadata, pack smoke check, and a tag-only release workflow
 - README hero, per-agent quickstart, comparison table, FAQ, and roadmap

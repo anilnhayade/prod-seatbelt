@@ -1,30 +1,63 @@
 name: Release
 
-# Publishes to npm only when a version tag is pushed.
-# Requires the NPM_TOKEN repository secret. Do not run this by hand
-# until the owner has approved a public release.
+# Stages a package on npm. It does not publish a live version.
+# A maintainer must approve the staged version with 2FA on npmjs.com
+# or with `npm stage approve <stage-id> --otp`.
+#
+# Triggers: version tags only, plus workflow_dispatch from a v* tag.
+# Merges to main do not run this workflow.
+#
+# Requires the NPM_TOKEN repository secret: a granular token with
+# Read and write (stage only) scope. A stage-only token rejects
+# `npm publish` with E_STAGE_REQUIRED.
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
   id-token: write
 
 jobs:
-  publish:
+  stage:
     runs-on: ubuntu-latest
     steps:
+      - name: Refuse anything that is not a version tag
+        if: github.ref_type != 'tag' || !startsWith(github.ref_name, 'v')
+        run: |
+          echo "Release staging runs only from a v* tag."
+          echo "Got ref_type=${{ github.ref_type }} ref_name=${{ github.ref_name }}"
+          exit 1
+
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22.14.0"
           registry-url: https://registry.npmjs.org
-          cache: npm
+          package-manager-cache: false
+
+      - name: Install npm CLI that supports staged publishing
+        run: npm install -g npm@11.15.0
+
+      - name: Check Node and npm versions
+        run: |
+          node -e '
+            const [maj, min] = process.versions.node.split(".").map(Number);
+            if (maj < 22 || (maj === 22 && min < 14)) {
+              console.error("Need Node >= 22.14.0, got", process.versions.node);
+              process.exit(1);
+            }
+          '
+          npm -v | awk -F. '{ if ($1 < 11 || ($1 == 11 && $2 < 15)) { print "Need npm >= 11.15.0, got", $0; exit 1 } }'
+
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      - run: npm publish --provenance --access public
+
+      - name: Stage the package for maintainer approval
+        run: npm stage publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

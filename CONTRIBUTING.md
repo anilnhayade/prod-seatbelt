@@ -40,6 +40,10 @@ Gemini CLI support is planned; keep new adapters thin.
 4. If the agent cannot `ask`, deny until `prod-seatbelt approve` records a ticket.
 5. Add a test that feeds a realistic hook payload.
 
+## Releasing
+
+Maintainers release with staged publishing. Pushing a `v*` tag runs CI, which stages the package. A maintainer then approves it with 2FA on npmjs.com. Merging to `main` does not stage or publish. See [RELEASING.md](RELEASING.md).
+
 ## Code of conduct
 
 This project follows [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
