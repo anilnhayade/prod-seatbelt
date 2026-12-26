@@ -1,4 +1,6 @@
-import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readAudit } from "../audit.js";
 import { approveChange, loadChanges, recordRollbackNote } from "../approval.js";
 import { checkBackup, recordBackup, runBackup } from "../backup.js";
@@ -9,6 +11,23 @@ import { formatVerify, runVerify } from "../verify.js";
 import { runDemo } from "./demo.js";
 import { detectAgents } from "./detect.js";
 import { runInit } from "./init.js";
+
+function packageVersion(): string {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    resolve(here, "../../package.json"),
+    resolve(here, "../../../package.json"),
+  ];
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(readFileSync(candidate, "utf8")) as { version?: string };
+      if (parsed.version) return parsed.version;
+    } catch {
+      // try the next candidate
+    }
+  }
+  return "0.0.0";
+}
 
 function printHelp(): void {
   process.stdout.write(`prod-seatbelt — safe-change workflow for AI coding agents on live servers
@@ -27,6 +46,7 @@ Usage:
   prod-seatbelt log [--limit 50]
   prod-seatbelt demo [--pace]
   prod-seatbelt detect
+  prod-seatbelt --version
 
 `);
 }
@@ -61,6 +81,11 @@ export async function main(argv: string[]): Promise<number> {
       case "--help":
       case "help":
         printHelp();
+        return 0;
+      case "-v":
+      case "--version":
+      case "version":
+        process.stdout.write(`${packageVersion()}\n`);
         return 0;
       case "init": {
         const result = runInit({

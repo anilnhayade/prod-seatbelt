@@ -86,6 +86,18 @@ Trusted publishing uses OIDC (`id-token: write`, already set on the release job)
 
 Provenance is generated automatically for trusted publishing from a public repository on a GitHub-hosted runner. Keep `--provenance` until that migration is done.
 
+## If a staged version must be replaced
+
+Staged versions share the registry version index with published versions. You cannot stage `0.1.0` again while that stage still exists.
+
+To replace a bad `0.1.0` stage:
+
+```bash
+npm stage reject cdf3fac6-2024-4ff4-a2a3-69d8f7d74f99 --otp <code>
+```
+
+Then either restage `0.1.0` from a fixed commit, or bump to `0.1.1`. Rejecting needs the owner's 2FA. Do not approve a stage that npm auto-corrected.
+
 ## What this workflow will not do
 
 - It will not run on merge to `main`.
