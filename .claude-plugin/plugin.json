@@ -1,7 +1,7 @@
 {
   "name": "prod-seatbelt",
   "displayName": "prod-seatbelt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Safe-change workflow for live servers: map, backup, approve, verify, rollback.",
   "author": {
     "name": "Anil Nhayade"

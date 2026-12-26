@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-26
 
-- Fix npm publish/stage rewriting `bin` because the path used a leading `./`
-- CLI `--version`
-- CI pack check fails if the tarball lacks the bin or npm warns about auto-correcting `package.json`
+- Fixed the npm bin path so the `prod-seatbelt` command is included.
+
+## Unreleased
 
 Launch prep. Still not published to npm.
 

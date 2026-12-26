@@ -1,6 +1,6 @@
 {
   "name": "prod-seatbelt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Safe-change workflow for AI coding agents on live servers: map, backup, approve, verify, rollback.",
   "type": "module",
   "license": "MIT",
