@@ -218,7 +218,7 @@ See [docs/limits.md](docs/limits.md). Give the agent a deploy user that cannot d
 
 ## Launch status
 
-This repository is **v0.1.0** and is not published to npm yet. The npm badge will stay empty until the first publish.
+This repository is **v0.1.0** and is not published to npm yet. The npm badge will stay empty until the first staged version is approved. Release steps are in [RELEASING.md](RELEASING.md).
 
 ## Contributing
 
