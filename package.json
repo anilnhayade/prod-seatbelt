@@ -7,22 +7,26 @@
   "author": "Anil Nhayade",
   "repository": {
     "type": "git",
-    "url": "https://github.com/anilnhayade/prod-seatbelt.git"
+    "url": "git+https://github.com/anilnhayade/prod-seatbelt.git"
   },
   "homepage": "https://github.com/anilnhayade/prod-seatbelt#readme",
   "bugs": {
     "url": "https://github.com/anilnhayade/prod-seatbelt/issues"
   },
   "keywords": [
-    "ai-agents",
+    "prod-seatbelt",
     "claude-code",
     "codex",
     "cursor",
+    "ai-agents",
+    "guardrails",
     "production",
+    "devops",
     "safety",
     "hooks",
     "backup",
-    "rollback"
+    "rollback",
+    "audit-log"
   ],
   "engines": {
     "node": ">=20"
@@ -41,20 +45,26 @@
     "dist",
     "hooks",
     "skills",
-    "scripts",
+    "scripts/claude-hook.sh",
     ".claude-plugin",
     "examples",
+    "docs/demo.gif",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/bundle.mjs",
     "prepare": "tsc -p tsconfig.json && node scripts/bundle.mjs",
     "lint": "tsc -p tsconfig.json --noEmit && eslint src tests",
     "test": "tsx --test tests/*.test.ts",
     "test:coverage": "tsx --test --experimental-test-coverage tests/*.test.ts",
-    "demo": "tsx src/cli/main.ts demo"
+    "demo": "tsx src/cli/main.ts demo",
+    "pack:check": "npm pack --dry-run"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

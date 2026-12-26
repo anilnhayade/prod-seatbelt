@@ -5,3 +5,4 @@ coverage/
 .seatbelt/
 .env
 .env.*
+*.tgz

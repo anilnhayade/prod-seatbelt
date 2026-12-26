@@ -2,13 +2,18 @@
 
 **A safe-change workflow for AI coding agents on live servers: map → backup → approve → verify → rollback.**
 
-Command blocklists catch `rm -rf`. They do not ask whether a backup exists, whether a human approved the change, or how to undo it. prod-seatbelt does.
+[![CI](https://github.com/anilnhayade/prod-seatbelt/actions/workflows/ci.yml/badge.svg)](https://github.com/anilnhayade/prod-seatbelt/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/prod-seatbelt.svg)](https://www.npmjs.com/package/prod-seatbelt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
+
+Command guards catch `rm -rf`. They do not ask whether a backup exists, whether a human approved the change, or how to undo it. prod-seatbelt does.
 
 <p align="center">
-  <img src="docs/demo-placeholder.svg" alt="Demo GIF placeholder: agent blocked from DROP TABLE until backup and approval" width="720">
+  <img src="docs/demo.gif" alt="Terminal demo: DROP TABLE blocked, backup gate, approval, verify, rollback note, and audit log" width="900">
 </p>
 
-<p align="center"><em>GIF / asciinema placeholder. Record the 60-second demo from <code>npx prod-seatbelt demo</code> before launch.</em></p>
+<p align="center"><sub>Invented data. Reproduce with <code>npx prod-seatbelt demo</code> or <code>vhs docs/demo.tape</code>.</sub></p>
 
 ## Why this exists
 
@@ -35,9 +40,9 @@ npx prod-seatbelt init
 Edit `seatbelt.yml` so the hosts, paths, and database names match your map. Then:
 
 ```bash
-npx prod-seatbelt backup --check          # must pass before a live write
+npx prod-seatbelt backup --check
 npx prod-seatbelt check --command 'ssh prod.example.com systemctl reload nginx'
-npx prod-seatbelt demo                    # throwaway walkthrough, invented data
+npx prod-seatbelt demo
 ```
 
 Until the package is published, install from this repository:
@@ -50,60 +55,59 @@ npm run build
 npm link
 ```
 
-## How it compares
-
-| | prod-seatbelt | destructive_command_guard | cc-safety-net | shellfirm |
-| --- | --- | --- | --- | --- |
-| Destructive command guard | Yes | Yes | Yes | Yes |
-| Production map (hosts, paths, DBs) | Yes | No | No | Partial context |
-| Backup required before a live change | Yes | No | No | No |
-| Human approval of the exact change | Yes | No | No | Challenge prompt |
-| Post-change health checks | Yes | No | No | No |
-| Rollback note + audit log | Yes | No | Local block log | Audit trail |
-| Claude Code, Codex CLI, Cursor | Yes | Yes | Yes | Agent hooks |
-
-Use a blocklist tool **and** this workflow if you want both. They solve different problems.
-
-## Per-agent setup
-
-`npx prod-seatbelt init` detects installed agents and writes adapters. Force a target with `--claude`, `--codex`, `--cursor`, or `--all`.
-
 ### Claude Code
 
-**Plugin** (after the repo is public):
+```bash
+npx prod-seatbelt init --claude
+```
+
+Or, after the repo is public:
 
 ```text
 /plugin marketplace add anilnhayade/prod-seatbelt
 /plugin install prod-seatbelt@prod-seatbelt
 ```
 
-**Project hooks** (`init` writes these):
-
-- `.claude/settings.json` — `PreToolUse` / `PostToolUse` on `Bash|Edit|Write`
-- `.claude/skills/safe-change/SKILL.md`
-
-The hook returns `permissionDecision`: `allow`, `deny`, or `ask`.
+`init` writes `.claude/settings.json` hooks (`PreToolUse` / `PostToolUse` on `Bash|Edit|Write`) and `.claude/skills/safe-change/SKILL.md`. The hook returns `allow`, `deny`, or `ask`.
 
 ### OpenAI Codex CLI
 
-`init` writes `.codex/hooks.json` with `PreToolUse` and `PostToolUse`. Codex currently treats `permissionDecision: "ask"` as a hook failure and **continues the tool call**, so prod-seatbelt **denies** risky live changes until a human runs:
+```bash
+npx prod-seatbelt init --codex
+```
+
+Then open `/hooks` and trust the new definitions. Codex currently treats hook `ask` as a failure and continues the tool call, so risky live changes are **denied** until you run:
 
 ```bash
 prod-seatbelt approve --id <change-id> --rollback "how to undo this"
 ```
 
-Then retry the command. After `init`, open `/hooks` in Codex and trust the new hook definitions.
-
-Keep `approval_policy = "on-request"` for interactive work. Hooks are a workflow guard, not a replacement for the sandbox.
+Keep `approval_policy = "on-request"` for interactive work.
 
 ### Cursor
 
-`init` writes:
+```bash
+npx prod-seatbelt init --cursor
+```
 
-- `.cursor/hooks.json` — `beforeShellExecution` (`failClosed: true`), `afterShellExecution`, `preToolUse` for Write/Delete, `afterFileEdit`
-- `.cursor/rules/prod-seatbelt.mdc` — always-on workflow rule
+`init` writes `.cursor/hooks.json` (`beforeShellExecution` with `failClosed: true`) and `.cursor/rules/prod-seatbelt.mdc`. Shell hooks can `allow`, `deny`, or `ask`. Write/Delete on live paths are denied until an approval ticket exists, because Cursor `preToolUse` does not enforce `ask`.
 
-`beforeShellExecution` can return `allow`, `deny`, or `ask`.
+## How it compares
+
+Checked against the public READMEs of [destructive_command_guard](https://github.com/dicklesworthstone/destructive_command_guard), [cc-safety-net](https://github.com/kenryu42/cc-safety-net), and [shellfirm](https://github.com/kaplanelad/shellfirm) in December 2026.
+
+| | prod-seatbelt | destructive_command_guard | cc-safety-net | shellfirm |
+| --- | --- | --- | --- | --- |
+| Blocks destructive commands | Yes, on mapped prod targets | Yes, 50+ packs, many agents | Yes, plus secret-file reads | Yes, 500+ checks, humans and agents |
+| Production map (hosts, paths, DBs) | Yes, committed `seatbelt.yml` | No dedicated prod map | No dedicated prod map | Context: SSH, root, prod Kubernetes |
+| Backup required before a live change | Yes | No | No | No |
+| Human approval of the exact change | Yes | Allow-once / explain, not a backup workflow | Policy presets | Challenge prompt (`yes`, math, Enter) |
+| Post-change health checks | Yes | No | No | No |
+| Rollback note | Yes | Suggests safer alternatives | No | Suggests safer alternatives |
+| Audit log | Yes, secrets masked | History / explain | Local block log | Yes, with replay |
+| Claude Code, Codex CLI, Cursor | Yes | Yes, plus many others | Yes, plus many others | Yes, plus shell hooks |
+
+Use a blocklist tool **and** this workflow if you want both. They solve different problems. dcg and cc-safety-net cover more agents and more command shapes today. prod-seatbelt’s difference is the live-change workflow.
 
 ## Config reference
 
@@ -154,8 +158,8 @@ rollback:
     nginx: Restore the previous site config, nginx -t, reload nginx
 
 rules:
-  block: []                    # extra regexes, applied on live targets
-  allow: []                    # extra regexes that skip the workflow
+  block: []
+  allow: []
 
 audit:
   path: .seatbelt/audit.jsonl
@@ -181,21 +185,44 @@ A full VPS example lives in [`examples/vps-nginx-postgres/`](examples/vps-nginx-
 | `demo` | Walk through the workflow on invented data |
 | `hook <agent> --phase pre\|post` | Adapter entry point used by agent hooks |
 
+## FAQ
+
+**Does this replace a command blocklist?**  
+No. prod-seatbelt blocks obvious destructive commands on mapped prod targets, then adds backup, approval, verify, and rollback. dcg, cc-safety-net, and shellfirm go deeper on command shapes and agent coverage.
+
+**Can an agent bypass it?**  
+Yes. Command matching can be bypassed. An agent can hide a command in a binary, a language runtime, or a here-doc the parser does not follow. Hooks only see tool calls the agent reports. **Limited credentials and off-site backups remain the real protection.**
+
+**What if there is no `seatbelt.yml`?**  
+prod-seatbelt stays inactive. It does not police unrelated repositories.
+
+**Why does Codex deny instead of asking?**  
+Codex `PreToolUse` does not support `permissionDecision: "ask"` yet. Returning `ask` would fail open. prod-seatbelt denies until `prod-seatbelt approve` records a ticket.
+
+**Where do logs live?**  
+`.seatbelt/audit.jsonl` in the project. Secrets are masked. The directory is gitignored by `init`.
+
+**Is this a sandbox?**  
+No. It does not contain processes, rotate secrets, or replace SSH access control.
+
+## Roadmap
+
+- Gemini CLI adapter (February)
+- More agents on the same core (thin adapters only)
+- Stronger parser coverage for encoded payloads and unusual interpreters
+- Optional snapshot helpers for common VPS backup scripts
+
 ## Limits
 
-Command matching can be bypassed. An agent can hide a command in a binary, a language runtime, or a here-doc the parser does not follow. Hooks only see tool calls the agent reports.
-
-**Limited credentials and off-site backups remain the real protection.** Give the agent a deploy user that cannot drop databases or delete backup volumes. Keep backups off the machine the agent can reach.
-
-prod-seatbelt does not sandbox processes, rotate secrets, or replace SSH access control.
+See [docs/limits.md](docs/limits.md). Give the agent a deploy user that cannot drop databases or delete backup volumes. Keep backups off the machine the agent can reach.
 
 ## Launch status
 
-This repository is **v0.1.0** and is not published to npm yet. The name `prod-seatbelt` is reserved for that package.
+This repository is **v0.1.0** and is not published to npm yet. The npm badge will stay empty until the first publish.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [docs/good-first-issues.md](docs/good-first-issues.md).
 
 ## License
 

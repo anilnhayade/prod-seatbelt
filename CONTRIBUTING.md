@@ -14,6 +14,8 @@ npm run lint
 
 Node.js 20 or newer is required.
 
+Starter tasks are listed in [docs/good-first-issues.md](docs/good-first-issues.md).
+
 ## What to work on
 
 - Parser coverage for another bypass (`ssh`, `bash -c`, quotes, chains, substitutions)

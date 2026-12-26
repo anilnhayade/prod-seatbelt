@@ -7573,7 +7573,7 @@ function markExecuted(loaded, command, cwd) {
 }
 function recordRollbackNote(loaded, note, id) {
   const changes = loadChanges(loaded);
-  const change = id ? changes.find((item) => item.id === id) : [...changes].reverse().find((item) => item.status === "executed" || item.status === "approved" || item.status === "failed_verify");
+  const change = id ? changes.find((item) => item.id === id) : [...changes].reverse().find((item) => item.status === "executed" || item.status === "approved" || item.status === "failed_verify" || item.status === "verified");
   if (!change) {
     throw new Error("No change found to attach a rollback note to.");
   }
@@ -9621,7 +9621,13 @@ audit:
   path: .seatbelt/audit.jsonl
   mask_secrets: true
 `;
-function runDemo() {
+function pause(ms) {
+  if (ms <= 0) return;
+  const sab = new SharedArrayBuffer(4);
+  Atomics.wait(new Int32Array(sab), 0, 0, ms);
+}
+function runDemo(options = {}) {
+  const paceMs = options.paceMs ?? 0;
   const dir = mkdtempSync(join4(tmpdir(), "prod-seatbelt-demo-"));
   const app = join4(dir, "app");
   const copy = join4(dir, "copy");
@@ -9630,49 +9636,70 @@ function runDemo() {
   mkdirSync2(copy, { recursive: true });
   mkdirSync2(backups, { recursive: true });
   mkdirSync2(join4(dir, ".seatbelt", "backups"), { recursive: true });
-  const db = join4(app, "app.sqlite");
-  writeFileSync3(db, "invented-demo-db\n", "utf8");
+  writeFileSync3(join4(app, "app.sqlite"), "invented-demo-db\n", "utf8");
+  writeFileSync3(join4(copy, "index.html"), "<h1>copy</h1>\n", "utf8");
   const config = DEMO_CONFIG.replaceAll("APP_PATH", app).replaceAll("COPY_PATH", copy).replaceAll("BACKUP_PATH", backups);
   writeFileSync3(join4(dir, "seatbelt.yml"), config, "utf8");
   const hostname = "laptop";
-  const lines = [];
+  const display = (text) => text.replaceAll(dir, ".").replaceAll(`${dir}/`, "");
+  const write = (text) => {
+    process.stdout.write(`${display(text)}
+`);
+    pause(paceMs);
+  };
   const show = (title, command) => {
     const decision = evaluate({ command, cwd: dir, hostname, agent: "cli", consumeApproval: false });
-    lines.push(`
+    write(`
 == ${title} ==`);
-    lines.push(`$ ${command}`);
-    lines.push(`${decision.action.toUpperCase()}: ${decision.reason}`);
+    write(`$ ${command}`);
+    write(`${decision.action.toUpperCase()}: ${decision.reason}`);
   };
-  lines.push("prod-seatbelt demo (invented data, throwaway directory)");
-  lines.push(`workspace: ${dir}`);
-  show("Read-only is allowed", `ls ${app}`);
-  show("Destructive SQL on live is blocked", `psql -d app_production -c "DROP TABLE users"`);
-  show("Live write without a backup is blocked", `cp ${copy}/index.html ${app}/index.html`);
+  write("prod-seatbelt demo  \xB7  invented data, throwaway directory");
+  write("story: block \u2192 backup gate \u2192 approve \u2192 change \u2192 verify \u2192 rollback + audit");
+  show("1. Destructive SQL against the live database", `psql -d app_production -c "DROP TABLE users"`);
+  show("2. Live write with no verified backup", `cp ${copy}/index.html ${app}/index.html`);
   const backupFile = join4(dir, ".seatbelt", "backups", "app.sqlite.bak");
   writeFileSync3(backupFile, "invented-demo-db\n", "utf8");
   const loaded = loadConfig(dir);
   if (!loaded) throw new Error("demo config missing");
   recordBackup(loaded, backupFile, "record");
-  show("Live write with a backup asks for approval", `cp ${copy}/index.html ${app}/index.html`);
+  write("\n== 3. Record a verified backup ==");
+  write(`$ prod-seatbelt backup --record ${backupFile}`);
+  write("Recorded backup app.sqlite.bak");
+  show("4. Same live write now asks for approval", `cp ${copy}/index.html ${app}/index.html`);
   approveChange(loaded, {
     command: `cp ${copy}/index.html ${app}/index.html`,
     cwd: dir,
     rollbackNote: "Restore app.sqlite from .seatbelt/backups/app.sqlite.bak",
     approvedBy: "demo"
   });
+  write("\n== 5. Human approval with a rollback note ==");
+  write('$ prod-seatbelt approve --command "cp \u2026" --rollback "Restore app.sqlite from backup"');
   const allowed = evaluate({
     command: `cp ${copy}/index.html ${app}/index.html`,
     cwd: dir,
     hostname,
     agent: "cli"
   });
-  lines.push("\n== After human approval ==");
-  lines.push(`${allowed.action.toUpperCase()}: ${allowed.reason}`);
+  write(`${allowed.action.toUpperCase()}: ${allowed.reason}`);
+  write("\n== 6. Change, then verify ==");
+  write(`$ cp ${copy}/index.html ${app}/index.html`);
+  writeFileSync3(join4(app, "index.html"), "<h1>copy</h1>\n", "utf8");
   const post = afterChange({ command: `cp ${copy}/index.html ${app}/index.html`, cwd: dir, hostname, agent: "cli" });
-  lines.push("\n== Post-change verification ==");
-  lines.push(post.message);
-  process.stdout.write(`${lines.join("\n")}
-`);
+  write(post.message);
+  const noted = recordRollbackNote(
+    loaded,
+    "Restore app.sqlite from .seatbelt/backups/app.sqlite.bak",
+    allowed.changeId
+  );
+  write("\n== 7. Rollback note + audit log ==");
+  write(`$ prod-seatbelt rollback --note "Restore app.sqlite from backup"`);
+  write(`Recorded rollback note for ${noted.id}`);
+  write("$ prod-seatbelt log --limit 6");
+  for (const event of readAudit(loaded, 6)) {
+    write(`${event.action.padEnd(6)} ${event.ruleId.padEnd(20)} ${event.command}`);
+  }
+  write("\nCommand matching can be bypassed. Limited credentials and off-site backups remain the real protection.");
   return 0;
 }
 
@@ -9981,7 +10008,7 @@ Usage:
   prod-seatbelt rollback --note "<note>" [--id <id>]
   prod-seatbelt status
   prod-seatbelt log [--limit 50]
-  prod-seatbelt demo
+  prod-seatbelt demo [--pace]
   prod-seatbelt detect
 
 `);
@@ -10133,7 +10160,7 @@ async function main(argv) {
         return 0;
       }
       case "demo":
-        return runDemo();
+        return runDemo({ paceMs: hasFlag2(args, "--pace") ? 700 : 0 });
       default:
         printHelp();
         return 1;
