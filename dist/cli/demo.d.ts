@@ -1,2 +1,4 @@
-export declare function runDemo(): number;
+export declare function runDemo(options?: {
+    paceMs?: number;
+}): number;
 //# sourceMappingURL=demo.d.ts.map

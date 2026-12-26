@@ -24,7 +24,7 @@ Usage:
   prod-seatbelt rollback --note "<note>" [--id <id>]
   prod-seatbelt status
   prod-seatbelt log [--limit 50]
-  prod-seatbelt demo
+  prod-seatbelt demo [--pace]
   prod-seatbelt detect
 
 `);
@@ -166,7 +166,7 @@ export async function main(argv) {
                 return 0;
             }
             case "demo":
-                return runDemo();
+                return runDemo({ paceMs: hasFlag(args, "--pace") ? 700 : 0 });
             default:
                 printHelp();
                 return 1;

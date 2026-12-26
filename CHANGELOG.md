@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Launch prep. Still not published to npm.
+
+- Terminal demo GIF and VHS tape for the README
+- npm metadata, pack smoke check, and a tag-only release workflow
+- README hero, per-agent quickstart, comparison table, FAQ, and roadmap
+- Social preview image and suggested GitHub topics
+- Good-first-issue candidates
+
 ## 0.1.0 — 2026-12-25
 
 Initial private build. Not published to npm.

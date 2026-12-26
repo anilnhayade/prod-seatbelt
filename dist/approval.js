@@ -103,7 +103,7 @@ export function recordRollbackNote(loaded, note, id) {
     const changes = loadChanges(loaded);
     const change = id
         ? changes.find((item) => item.id === id)
-        : [...changes].reverse().find((item) => item.status === "executed" || item.status === "approved" || item.status === "failed_verify");
+        : [...changes].reverse().find((item) => item.status === "executed" || item.status === "approved" || item.status === "failed_verify" || item.status === "verified");
     if (!change) {
         throw new Error("No change found to attach a rollback note to.");
     }

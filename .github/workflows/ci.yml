@@ -23,3 +23,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Pack and run CLI from the tarball
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: |
+          npm pack
+          npx --yes --package "$PWD"/prod-seatbelt-0.1.0.tgz prod-seatbelt --help
+          npx --yes --package "$PWD"/prod-seatbelt-0.1.0.tgz prod-seatbelt demo
